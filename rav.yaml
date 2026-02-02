@@ -1,0 +1,100 @@
+# =============================================================================
+# D3Nexus-Core: Script Configuration
+# =============================================================================
+# Managed by rav - https://pypi.org/project/rav/
+# Run `rav run <command>` or `rav x <command>` to execute.
+# Run `rav list` to see all available commands.
+# =============================================================================
+
+scripts:
+  # ---------------------------------------------------------------------------
+  # Dependencies
+  # ---------------------------------------------------------------------------
+  install: /usr/bin/python3 -m pip install -r requirements.txt
+
+  install-dev: |
+    /usr/bin/python3 -m pip install -r requirements.txt
+    /usr/bin/python3 -m pip install -e .
+
+  freeze: /usr/bin/python3 -m pip freeze > requirements.lock
+
+  # ---------------------------------------------------------------------------
+  # Development Commands
+  # ---------------------------------------------------------------------------
+  dev: /usr/bin/python3 -m uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+  server: /usr/bin/python3 -m uvicorn main:app --host 0.0.0.0 --port 8000
+
+  debug: /usr/bin/python3 -m debugpy --listen 5678 --wait-for-client -m uvicorn main:app --host 127.0.0.1 --port 8000
+
+  # ---------------------------------------------------------------------------
+  # Code Quality
+  # ---------------------------------------------------------------------------
+  lint: /usr/bin/python3 -m ruff check src/ main.py
+
+  lint-fix: /usr/bin/python3 -m ruff check src/ main.py --fix
+
+  format: /usr/bin/python3 -m black src/ main.py
+
+  format-check: /usr/bin/python3 -m black src/ main.py --check
+
+  # ---------------------------------------------------------------------------
+  # Testing
+  # ---------------------------------------------------------------------------
+  test: /usr/bin/python3 -m pytest
+
+  test-cov: /usr/bin/python3 -m pytest --cov=src --cov-report=html
+
+  test-verbose: /usr/bin/python3 -m pytest -v -s
+
+  # ---------------------------------------------------------------------------
+  # Database
+  # ---------------------------------------------------------------------------
+  db-init: /usr/bin/python3 -c "from src.models.database import init_db; import asyncio; asyncio.run(init_db())"
+
+  db-migrate: /usr/bin/python3 -m alembic upgrade head
+
+  db-revision: /usr/bin/python3 -m alembic revision --autogenerate -m "auto migration"
+
+  # ---------------------------------------------------------------------------
+  # Docker
+  # ---------------------------------------------------------------------------
+  docker-build: docker build -t d3nexus-core .
+
+  docker-run: docker run -p 8000:8000 --env-file .env d3nexus-core
+
+  docker-up: docker compose up --build
+
+  docker-down: docker compose down
+
+  # ---------------------------------------------------------------------------
+  # Port Management
+  # ---------------------------------------------------------------------------
+  kill-port: lsof -ti:${1:-8000} | xargs kill -9 2>/dev/null && echo "Port ${1:-8000} released" || echo "No process found on port ${1:-8000}"
+
+  kill-debug: lsof -ti:5678 -ti:8000 | xargs kill -9 2>/dev/null && echo "Debug ports (5678, 8000) released" || echo "No debug processes found"
+
+  # ---------------------------------------------------------------------------
+  # Cleanup
+  # ---------------------------------------------------------------------------
+  clean: |
+    find . -type d -name "__pycache__" -exec rm -rf {} + 2>/dev/null || true
+    find . -type f -name "*.pyc" -delete 2>/dev/null || true
+    rm -rf .pytest_cache .ruff_cache htmlcov .coverage 2>/dev/null || true
+
+  # ---------------------------------------------------------------------------
+  # Training Commands
+  # ---------------------------------------------------------------------------
+  train: |
+    curl -X POST http://localhost:8000/v1/model/train \
+      -H "Content-Type: application/json" \
+      -d '{"keyword": "hey_due", "epochs": 50}'
+
+  # ---------------------------------------------------------------------------
+  # Info
+  # ---------------------------------------------------------------------------
+  info: |
+    echo "D3Nexus-Core - AI Brain Backend"
+    echo "================================"
+    /usr/bin/python3 --version
+    /usr/bin/python3 -m pip --version
